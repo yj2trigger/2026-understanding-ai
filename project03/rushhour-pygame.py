@@ -4,7 +4,7 @@ from simpleai.search import astar, SearchProblem
 class RushHour(SearchProblem):
     def __init__(self, initial_state):
         self.initial_state = initial_state
-        self.seen = set()  # 이미 확장한 state (tree search 중복 방지)
+        self.seen = set()  # 이미 확장한 state (astar 가 tree search 라 중복 확장을 막음)
 
     def actions(self, state):
         if state in self.seen:
@@ -14,40 +14,31 @@ class RushHour(SearchProblem):
         acts = []
         for cid, car in cars.items():
             d = car['direction']
-            name = chr(cid + 64)
             # 음의 방향(위/왼쪽)은 앞 칸에서, 양의 방향(아래/오른쪽)은 뒤 칸에서 출발
             for sign, end in ((-1, car['cells'][0]), (1, car['cells'][-1])):
-                k = 1
-                while True:
+                for k in range(1, 6):
                     r, c = end + sign * k * d
-                    if not (0 <= r < 6 and 0 <= c < 6) or board[r, c] != 0:
+                    if not (0 <= r < 6 and 0 <= c < 6 and board[r, c] == 0):
                         break
-                    acts.append((name, sign * k))
-                    k += 1
+                    acts.append((car_alphabet[cid], sign * k))
         return acts
 
     def result(self, state, action):
         board, cars = decode_board(state)
         name, dist = action
-        car = cars[ord(name) - 64]
-        new = board.copy()  # 원본 state는 건드리지 않음
-        for r, c in car['cells']:
-            new[r, c] = 0
-        for r, c in [cell + dist * car['direction'] for cell in car['cells']]:
-            new[r, c] = ord(name) - 64
-        return encode_board(new)
+        cid, car = car_idx[name], cars[car_idx[name]]
+        board[board == cid] = 0
+        for r, c in np.array(car['cells']) + dist * car['direction']:
+            board[r, c] = cid
+        return encode_board(board)
 
     def is_goal(self, state):
-        _, cars = decode_board(state)
-        return bool(cars[1]['cells'][-1][1] == 5)  # 빨간 차(A)의 오른쪽 끝이 5열
+        return state[17] == 'A'  # 빨간 차는 항상 2행(인덱스 12~17), 오른쪽 끝 칸이 목표
 
     def heuristic(self, state):
-        if self.is_goal(state):
-            return 0
-        board, cars = decode_board(state)
-        row, right = cars[1]['cells'][-1]  # 빨간 차의 행, 오른쪽 끝 열
-        blockers = set(board[row, right + 1:]) - {0}  # 오른쪽 경로를 막는 서로 다른 차
-        return 1 + len(blockers)
+        row = state[12:18]  # 빨간 차가 있는 2행
+        # 목표면 0, 아니면 빨간 차 한 수 + 오른쪽 경로를 막는 서로 다른 차 수
+        return 0 if row[5] == 'A' else 1 + len(set(row[row.rindex('A') + 1:]) - {'o'})
 # ---------------------------------------------------------------------
 
 
