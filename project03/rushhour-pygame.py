@@ -14,7 +14,7 @@ class RushHour(SearchProblem):
         acts = []
         for cid, car in cars.items():
             d = car['direction']
-            name = chr(cid + 64)
+            name = car_alphabet[cid]
             # 음의 방향(위/왼쪽)은 앞 칸에서, 양의 방향(아래/오른쪽)은 뒤 칸에서 출발
             for sign, end in ((-1, car['cells'][0]), (1, car['cells'][-1])):
                 k = 1
