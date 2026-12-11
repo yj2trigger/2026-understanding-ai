@@ -48,8 +48,6 @@ class RushHour(SearchProblem):
         for name, col in blockers.items():
             rows = [r for r in range(6) if state[r * 6 + col] == name]
             top, bottom, length = rows[0], rows[-1], len(rows)
-            if length < 2:  # 세로 차가 아니면 판단하지 않음
-                continue
             # 위로 비키기: (2 - length)행 ~ 현재 위 끝 바로 위까지 비어 있어야 함
             up = 2 - length >= 0 and all(state[r * 6 + col] == 'o' for r in range(2 - length, top))
             # 아래로 비키기: 현재 아래 끝 바로 아래 ~ (2 + length)행까지 비어 있어야 함
